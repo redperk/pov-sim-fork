@@ -30,6 +30,14 @@ services:
       context: ./flights
     ports:
       - "5001:5001"
+    environment:
+      - OTEL_SERVICE_NAME=flights
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy:4318
+      - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+      - OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true
+    depends_on:
+      - alloy
+
   frontend:
     build: 
       context: ./frontend
