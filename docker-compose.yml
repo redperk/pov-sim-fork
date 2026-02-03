@@ -1,15 +1,43 @@
-version: '1'
 services:
   airlines:
     build: 
       context: ./airlines
     ports:
       - "8080:8080"
+    environment:
+      - OTEL_SERVICE_NAME=airlines
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy:4318
+      - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+    depends_on:
+      - alloy
+
+  alloy:
+    image: grafana/alloy:latest
+    ports:
+      - "4318:4318"   # OTLP HTTP receiver
+      - "12345:12345" # Alloy UI (for debugging)
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy
+    env_file:
+      - .env
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --server.http.listen-addr=0.0.0.0:12345
+
   flights:
     build: 
       context: ./flights
     ports:
       - "5001:5001"
+    environment:
+      - OTEL_SERVICE_NAME=flights
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy:4318
+      - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+      - OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true
+    depends_on:
+      - alloy
+
   frontend:
     build: 
       context: ./frontend
