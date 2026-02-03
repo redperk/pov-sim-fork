@@ -10,11 +10,14 @@ COPY . .
 # Build the application
 RUN gradle clean bootJar
 
-# Step 2: Use a lightweight JDK image for running the app
-FROM openjdk:17-jdk-slim
+# Step 2: Use a lightweight JRE image for running the app
+FROM eclipse-temurin:17-jre
 
 # Set the working directory for the runtime container
 WORKDIR /app
+
+# Download the Grafana OpenTelemetry Java agent for auto-instrumentation
+ADD https://github.com/grafana/grafana-opentelemetry-java/releases/latest/download/grafana-opentelemetry-java.jar /app/grafana-opentelemetry-java.jar
 
 # Copy the JAR file from the build stage
 COPY --from=build /app/build/libs/*.jar app.jar
@@ -23,4 +26,4 @@ COPY --from=build /app/build/libs/*.jar app.jar
 EXPOSE 8080
 
 # Set the command to run the application
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-javaagent:/app/grafana-opentelemetry-java.jar", "-jar", "app.jar"]
